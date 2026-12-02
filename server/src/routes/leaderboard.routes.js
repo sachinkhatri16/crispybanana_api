@@ -23,6 +23,7 @@ import { getLeaderboard } from '../controllers/game.controller.js';
 
 const router = Router();
 
+// Public JSON-over-HTTP REST endpoint returning top-25 player rankings via Prisma ORM
 router.get('/', getLeaderboard);
 
 export default router;

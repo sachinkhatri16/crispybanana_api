@@ -24,11 +24,13 @@
  */
 import cors from 'cors';
 
+// Parse comma-separated frontend origins injected via CLIENT_URL (e.g., Docker/production)
 const envOrigins = (process.env.CLIENT_URL || '')
   .split(',')
   .map((origin) => origin.trim())
   .filter(Boolean);
 
+// Deduplicated CORS origin allowlist enforcing strict cross-origin boundaries under the Same-Origin Policy
 const allowedOrigins = Array.from(
   new Set([
     'http://localhost:5173',
@@ -44,6 +46,7 @@ const allowedOrigins = Array.from(
 );
 
 export const corsOptions = {
+  // Dynamically validate the browser's Origin header against the allowlist
   origin: (origin, callback) => {
     // Allow requests with no origin (such as mobile apps, curl, or same-origin)
     if (!origin || allowedOrigins.includes(origin)) {
@@ -51,7 +54,9 @@ export const corsOptions = {
     }
     return callback(new Error(`CORS blocked for origin: ${origin}`));
   },
+  // Emits Access-Control-Allow-Credentials: true so browsers attach HTTP-Only cookies and Bearer auth
   credentials: true,
+  // HTTP methods and custom headers advertised during CORS OPTIONS preflight negotiation
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
 };

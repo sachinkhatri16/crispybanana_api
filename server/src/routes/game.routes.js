@@ -24,7 +24,10 @@ import { authenticateToken } from '../middleware/auth.middleware.js';
 
 const router = Router();
 
+// Public BFF puzzle gateway (returns JSON-over-HTTP { question, puzzleToken })
 router.get('/puzzle', getPuzzle);
+
+// Protected REST endpoints requiring authenticated session (Bearer JWT or HTTP-Only cookie)
 router.post('/hint', authenticateToken, useHint);
 router.post('/round', authenticateToken, recordRound);
 

@@ -29,6 +29,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: path.resolve(__dirname, '../../.env'), override: true });
 
 // Safely encode password with special characters (like @) for PostgreSQL connection URL
+// Construct the parameterized PostgreSQL datasource URI consumed by Prisma ORM
 const getDatabaseUrl = () => {
   const user = process.env.DB_USER || 'postgres';
   const rawPass = process.env.DB_PASSWORD || '';
@@ -42,6 +43,7 @@ const getDatabaseUrl = () => {
 const databaseUrl = getDatabaseUrl();
 
 // Prevent multiple instances of Prisma Client in development
+// Singleton pattern avoids exhausting PostgreSQL connection pool slots during dev restarts
 const globalForPrisma = globalThis;
 
 export const prisma =
@@ -52,6 +54,7 @@ export const prisma =
         url: databaseUrl,
       },
     },
+    // Log SQL queries only in development for Prisma ORM observability
     log: process.env.NODE_ENV === 'development' ? ['query', 'error', 'warn'] : ['error'],
   });
 

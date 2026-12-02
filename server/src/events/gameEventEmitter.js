@@ -25,11 +25,13 @@
 import { EventEmitter } from 'events';
 import logger from '../utils/logger.js';
 
+// Observer-pattern bus decoupling gameplay telemetry from Express HTTP request handlers
 class GameEventEmitter extends EventEmitter {}
 
 const gameEvents = new GameEventEmitter();
 
 // Asynchronous observer: Audit logging and 3-streak milestone tracking
+// Triggered via gameEvents.emit('round:completed', ...) without blocking the HTTP response
 gameEvents.on('round:completed', ({ userId, scoreAwarded, streak, isCorrect }) => {
   logger.info(
     `[EVENT DISPATCHED] round:completed | User: ${userId} | Correct: ${isCorrect} | Score: +${scoreAwarded} pts | Streak: ${streak}`
@@ -42,12 +44,14 @@ gameEvents.on('round:completed', ({ userId, scoreAwarded, streak, isCorrect }) =
 });
 
 // Asynchronous observer: Hint unlock telemetry
+// Decouples hint deduction logging from the controller's response serialization
 gameEvents.on('hint:unlocked', ({ userId, hintLevel, cost }) => {
   logger.info(
     `[EVENT DISPATCHED] hint:unlocked | User: ${userId} | Option: ${hintLevel} | Cost: -${cost} pts`
   );
 });
 
+// Required EventEmitter 'error' handler so listener failures do not crash the Node.js process
 gameEvents.on('error', (err) => {
   logger.error(`[EVENT ERROR] GameEventEmitter failure: ${err.message}`);
 });

@@ -31,6 +31,7 @@ import logger from '../utils/logger.js';
 
 /**
  * Parse a raw HTTP Cookie header string into a key-value map.
+ * Splits semicolon-delimited `name=value` pairs and safely URI-decodes values.
  */
 export const parseCookies = (cookieHeader = '') => {
   const cookies = {};
@@ -56,15 +57,20 @@ export const parseCookies = (cookieHeader = '') => {
 
 /**
  * Lightweight Express middleware populating req.cookies without external deps.
+ * Runs early in the request pipeline so downstream auth checks read req.cookies directly.
  */
 export const cookieParser = (req, _res, next) => {
   req.cookies = parseCookies(req.headers.cookie);
   next();
 };
 
+/**
+ * Session verification and authorization middleware protecting private routes.
+ * Supports dual token transport (Authorization Bearer header or HTTP-Only cookie).
+ */
 export const authenticateToken = async (req, res, next) => {
   try {
-    // Extract token from either Bearer Header OR HTTP-Only Cookie
+    // Extract token from either Bearer Header OR HTTP-Only Cookie (Bearer takes precedence)
     let token = null;
     const authHeader = req.headers.authorization;
     if (authHeader && authHeader.startsWith('Bearer ')) {
@@ -80,12 +86,14 @@ export const authenticateToken = async (req, res, next) => {
       return sendError(res, 'Authentication required', 401);
     }
 
+    // Verify stateless HMAC-SHA256 JWT signature and expiration claim
     const decoded = verifyToken(token);
 
     if (!decoded || !decoded.userId) {
       return sendError(res, 'Invalid or expired authentication token', 401);
     }
 
+    // Confirm the subject still exists via parameterized Prisma query, omitting password_hash
     const user = await prisma.users.findUnique({
       where: { id: decoded.userId },
       select: {
@@ -101,6 +109,7 @@ export const authenticateToken = async (req, res, next) => {
       return sendError(res, 'User no longer exists', 401);
     }
 
+    // Attach verified user identity to req.user for downstream route authorization
     req.user = user;
     next();
   } catch (error) {
