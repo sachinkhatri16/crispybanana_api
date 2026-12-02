@@ -1,4 +1,6 @@
+# Full-stack container orchestration for Banana Rush (PostgreSQL + Express/Prisma API + Nginx/React SPA)
 services:
+  # Primary relational database service running PostgreSQL 16 on Alpine
   db:
     image: postgres:16-alpine
     container_name: banana-postgres
@@ -7,12 +9,14 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-banana_game}
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+    # Persist database storage across container restarts and image rebuilds
     volumes:
       - postgres_data:/var/lib/postgresql/data
     ports:
       - "5432:5432"
     networks:
       - banana_net
+    # Readiness probe used by the backend's depends_on condition before schema sync begins
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-banana_game}"]
       interval: 5s
@@ -20,11 +24,13 @@ services:
       retries: 10
       start_period: 10s
 
+  # Backend REST API & Prisma ORM service built from ./server/Dockerfile
   server:
     build:
       context: ./server
     container_name: banana-server
     restart: unless-stopped
+    # Wait until PostgreSQL passes its pg_isready healthcheck before starting API startup/db push
     depends_on:
       db:
         condition: service_healthy
@@ -33,6 +39,7 @@ services:
     environment:
       PORT: 5000
       NODE_ENV: production
+      # Default false for local HTTP Docker testing; override to true behind HTTPS termination
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
       DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-banana_game}?schema=public
       DB_HOST: db
@@ -44,6 +51,7 @@ services:
       CLIENT_URL: ${CLIENT_URL:-http://localhost:3000,http://localhost:5173}
     networks:
       - banana_net
+    # Verifies Express HTTP server and Prisma database connectivity before client proxy starts
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5000/api/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
       interval: 10s
@@ -51,16 +59,20 @@ services:
       retries: 10
       start_period: 20s
 
+  # Frontend Nginx reverse-proxy & React SPA service built from ./client/Dockerfile
   client:
     build:
       context: ./client
       args:
+        # Compile Vite bundle to call relative /api endpoints handled by Nginx reverse proxy
         VITE_API_URL: /api
     container_name: banana-client
     restart: unless-stopped
+    # Wait for healthy backend so Nginx /api/ proxy targets an active server container
     depends_on:
       server:
         condition: service_healthy
+    # Expose host port 3000 forwarding to Nginx container port 80
     ports:
       - "3000:80"
     networks:
@@ -72,9 +84,11 @@ services:
       retries: 5
       start_period: 10s
 
+# Shared user-defined bridge network enabling service-name DNS resolution (db, server, client)
 networks:
   banana_net:
     driver: bridge
 
+# Named persistent volume for PostgreSQL data files
 volumes:
   postgres_data:

@@ -1,14 +1,19 @@
+// Prisma Client Generator: compiles a type-safe JavaScript/TypeScript query client from this schema.
 generator client {
   provider = "prisma-client-js"
 }
 
+// Datasource Configuration: connects Prisma ORM to PostgreSQL using the DATABASE_URL environment variable.
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
+/// Persists individual puzzle round attempts, anti-cheat server solutions, and timing/score outcomes.
 model game_rounds {
+  // UUID primary key generated server-side by PostgreSQL's pgcrypto/core gen_random_uuid().
   id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  // Foreign key linking this round to the owning player in the `users` table.
   user_id            Int
   puzzle_url         String
   solution           Int
@@ -20,14 +25,18 @@ model game_rounds {
   time_taken_ms      Int?
   created_at         DateTime? @default(now()) @db.Timestamptz(6)
   completed_at       DateTime? @db.Timestamptz(6)
+  // Many-to-one relation to `users`; `onDelete: Cascade` removes a player's rounds when the user is deleted.
   users              users     @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
+  // Secondary B-tree indexes for fast recent-history sorting, status filtering, and per-user round lookups.
   @@index([created_at(sort: Desc)], map: "idx_game_rounds_created_at")
   @@index([status], map: "idx_game_rounds_status")
   @@index([user_id], map: "idx_game_rounds_user_id")
 }
 
+/// 1-to-1 aggregate scoreboard and streak metrics table per user for fast leaderboard queries.
 model user_metrics {
+  // Shared primary key and foreign key referencing `users.id` (enforces 1-to-1 relationship).
   user_id          Int       @id
   total_games      Int       @default(0)
   total_wins       Int       @default(0)
@@ -37,20 +46,25 @@ model user_metrics {
   best_streak      Int       @default(0)
   fastest_solve_ms Int?
   updated_at       DateTime? @default(now()) @db.Timestamptz(6)
+  // Cascade delete ensures metrics are automatically purged if the parent user account is deleted.
   users            users     @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 }
 
+/// Core virtual identity table storing credentials, profile avatar selection, and relational links.
 model users {
   id            Int           @id @default(autoincrement())
   username      String        @unique @db.VarChar(50)
   email         String        @unique @db.VarChar(255)
+  // Stores salted bcrypt password hash (never plaintext); excluded from API responses.
   password_hash String        @db.VarChar(255)
   avatar        String?       @default("adventurer") @db.VarChar(100)
   created_at    DateTime?     @default(now()) @db.Timestamptz(6)
   updated_at    DateTime?     @default(now()) @db.Timestamptz(6)
+  // Inverse navigation fields: one user has many `game_rounds` and one optional `user_metrics` record.
   game_rounds   game_rounds[]
   user_metrics  user_metrics?
 
+  // Explicit indexes on email and username to accelerate login and registration uniqueness checks.
   @@index([email], map: "idx_users_email")
   @@index([username], map: "idx_users_username")
 }
