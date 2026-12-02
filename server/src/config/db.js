@@ -30,6 +30,7 @@ dotenv.config({ path: path.resolve(__dirname, '../../.env'), override: true });
 
 const { Pool } = pkg;
 
+// Configure a bounded PostgreSQL connection pool (max 20 clients, idle & connect timeouts)
 const pool = new Pool({
   host: process.env.DB_HOST || 'localhost',
   port: parseInt(process.env.DB_PORT || '5432', 10),
@@ -41,9 +42,11 @@ const pool = new Pool({
   connectionTimeoutMillis: 2000,
 });
 
+// Guard the Node.js event loop against unhandled socket errors on idle pooled connections
 pool.on('error', (err) => {
   console.error('Unexpected error on idle PostgreSQL client', err);
 });
 
+// Parameterized SQL helper ($1, $2 placeholders) preventing SQL injection
 export const query = (text, params) => pool.query(text, params);
 export default pool;

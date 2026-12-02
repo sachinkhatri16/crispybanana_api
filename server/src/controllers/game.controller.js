@@ -30,10 +30,12 @@ import { signPuzzleToken, verifyPuzzleToken } from '../utils/jwt.utils.js';
 import logger from '../utils/logger.js';
 import gameEvents from '../events/gameEventEmitter.js';
 
+// Upstream Marc Conrad Banana API endpoint and BFF resilience configuration
 const BANANA_API_URL = 'https://marcconrad.com/uob/banana/api.php?out=json';
 const UPSTREAM_TIMEOUT_MS = 5000;
 const MAX_CACHED_PUZZLES = 20;
 
+// Seeded offline fallback puzzles used when the upstream API is unreachable or circuit-broken
 const FALLBACK_PUZZLES = [
   { question: 'https://www.sanfoh.com/uob/banana/data/t0d68eab90150e15dc98df16392n84.png', solution: 4 },
   { question: 'https://www.sanfoh.com/uob/banana/data/t43a6729c7d812eb12702a46660n27.png', solution: 7 },
@@ -42,6 +44,8 @@ const FALLBACK_PUZZLES = [
 
 const cachedPuzzles = [...FALLBACK_PUZZLES];
 
+// 3-failure circuit breaker (CLOSED -> OPEN for 30s cooldown -> HALF_OPEN probe)
+// Prevents slow or failing upstream calls from blocking Express/Libuv request throughput
 const circuitBreaker = {
   state: 'CLOSED',
   failures: 0,
@@ -122,7 +126,9 @@ const computeHintText = (hintLevel, sol) => {
   return `Elimination: It is either ${Math.min(sol, alt)} or ${Math.max(sol, alt)}.`;
 };
 
+// BFF proxy handler: fetches puzzles via server-to-server HTTPS with circuit breaker & fallback
 export const getPuzzle = async (req, res, next) => {
+  // Fast-fail while circuit breaker is OPEN within its 30s cooldown; probe via HALF_OPEN afterward
   if (circuitBreaker.state === 'OPEN') {
     const elapsed = Date.now() - circuitBreaker.openedAt;
     if (elapsed < circuitBreaker.cooldownMs) {
@@ -135,6 +141,7 @@ export const getPuzzle = async (req, res, next) => {
   }
 
   try {
+    // Non-blocking HTTPS fetch to Marc Conrad's Banana API with a 5s AbortSignal timeout
     const response = await fetch(`${BANANA_API_URL}&t=${Date.now()}`, {
       signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
       headers: { Accept: 'application/json' },
@@ -146,7 +153,7 @@ export const getPuzzle = async (req, res, next) => {
 
     const text = await response.text();
 
-    // Sanitize any PHP notices, warnings, or HTML tags (<br /> <b>Warning...)
+    // Sanitize any PHP notices, warnings, or HTML tags (<br /> <b>Warning...) before JSON.parse
     const jsonMatch = text.match(/\{[\s\S]*\}/);
     if (!jsonMatch) {
       throw new Error('Malformed puzzle response from upstream API');
@@ -170,12 +177,15 @@ export const getPuzzle = async (req, res, next) => {
       solution: parsedSolution,
     };
 
+    // Reset circuit breaker on healthy upstream payload and cache puzzle for future resilience
     circuitBreaker.failures = 0;
     circuitBreaker.state = 'CLOSED';
     cacheValidatedPuzzle(sanitizedPuzzle);
 
+    // Return { question, puzzleToken } (solution sealed inside short-lived JWT anti-cheat token)
     return sendSuccess(res, buildPuzzleResponse(sanitizedPuzzle), 'Puzzle retrieved successfully');
   } catch (error) {
+    // Track consecutive upstream failures and trip circuit OPEN at threshold (3) or failed probe
     circuitBreaker.failures += 1;
     if (
       circuitBreaker.state === 'HALF_OPEN' ||
@@ -206,11 +216,13 @@ export const useHint = async (req, res, next) => {
       return sendError(res, 'Invalid hint option. Must be 1, 2, or 3.', 400);
     }
 
+    // Statelessly verify the signed puzzleToken JWT to recover the authoritative solution
     const verifiedPuzzle = extractVerifiedPuzzle(puzzleToken);
     if (!verifiedPuzzle) {
       return sendError(res, 'Invalid or expired puzzle token. Please load a new puzzle.', 400);
     }
 
+    // Parameterized Prisma lookup on user_metrics scoped to the authenticated userId
     const metrics = await prisma.user_metrics.findUnique({
       where: { user_id: userId },
     });
@@ -227,7 +239,7 @@ export const useHint = async (req, res, next) => {
       );
     }
 
-    // Deduct immediately in PostgreSQL!
+    // Deduct immediately in PostgreSQL via atomic Prisma decrement operation!
     const updated = await prisma.user_metrics.update({
       where: { user_id: userId },
       data: {
@@ -242,6 +254,7 @@ export const useHint = async (req, res, next) => {
       `User ${userId} unlocked Hint ${parsedHintLevel}: -${cost} pts deducted. New total: ${updated.total_score}`
     );
 
+    // Decouple hint telemetry from the HTTP response via EventEmitter (Libuv non-blocking dispatch)
     gameEvents.emit('hint:unlocked', {
       userId,
       hintLevel: parsedHintLevel,
@@ -275,6 +288,7 @@ export const recordRound = async (req, res, next) => {
       status = 'completed',
     } = req.body;
 
+    // Anti-cheat: verify the signed puzzleToken JWT instead of trusting a client-sent solution
     const verifiedPuzzle = extractVerifiedPuzzle(puzzleToken);
     if (!verifiedPuzzle) {
       return sendError(res, 'Invalid or expired puzzle token. Please load a new puzzle.', 400);
@@ -301,7 +315,7 @@ export const recordRound = async (req, res, next) => {
     const roundCorrect =
       status !== 'timeout' && parsedUserAnswer !== null && parsedUserAnswer === parsedSolution;
 
-    // Fetch existing user metrics before scoring so streak bonus is authoritative
+    // Fetch existing user metrics via parameterized Prisma query before scoring so streak bonus is authoritative
     const currentMetrics = await prisma.user_metrics.findUnique({
       where: { user_id: userId },
     });
@@ -325,7 +339,7 @@ export const recordRound = async (req, res, next) => {
       awarded = basePoints + streakBonus;
     }
 
-    // Save game round via Prisma
+    // Save game round via parameterized Prisma ORM insert
     const round = await prisma.game_rounds.create({
       data: {
         user_id: userId,
@@ -353,6 +367,7 @@ export const recordRound = async (req, res, next) => {
       nextFastest = existingFastest ? Math.min(existingFastest, timeTaken) : timeTaken;
     }
 
+    // Update or create aggregate player metrics in PostgreSQL via Prisma upsert
     const updatedMetrics = await prisma.user_metrics.upsert({
       where: { user_id: userId },
       update: {
@@ -379,6 +394,7 @@ export const recordRound = async (req, res, next) => {
 
     logger.debug(`Round recorded for user ${userId}: +${awarded} pts, streak: ${nextStreak}`);
 
+    // Emit decoupled round:completed event so audit/milestone listeners run off the critical HTTP path
     gameEvents.emit('round:completed', {
       userId,
       scoreAwarded: awarded,
@@ -407,7 +423,8 @@ export const recordRound = async (req, res, next) => {
 
 export const getLeaderboard = async (req, res, next) => {
   try {
-    // Query directly from PostgreSQL database via Prisma, ordered by total_score DESC
+    // Query directly from PostgreSQL database via Prisma relational join, ordered by total_score DESC
+    // Nested users select projection exposes only public display fields (omits email and password_hash)
     const metrics = await prisma.user_metrics.findMany({
       orderBy: [
         { total_score: 'desc' },

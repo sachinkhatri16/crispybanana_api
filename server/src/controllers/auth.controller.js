@@ -32,6 +32,7 @@ import logger from '../utils/logger.js';
 
 const TOKEN_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 
+// Build hardened HTTP-Only cookie flags matching the stateless JWT lifetime
 const getCookieOptions = () => ({
   httpOnly: true, // Prevents access via document.cookie (immunizes against XSS token theft)
   secure:
@@ -40,6 +41,7 @@ const getCookieOptions = () => ({
   sameSite: 'strict', // Mitigates Cross-Site Request Forgery (CSRF)
 });
 
+// Issue the stateless HMAC-SHA256 JWT inside a Set-Cookie header alongside the JSON body
 const setAuthCookie = (res, token) => {
   res.cookie('token', token, {
     ...getCookieOptions(),
@@ -54,7 +56,7 @@ export const register = async (req, res, next) => {
     const cleanEmail = email.trim().toLowerCase();
     const userAvatar = avatar && typeof avatar === 'string' ? avatar.trim() : 'adventurer';
 
-    // Check if user already exists with email or username (case-insensitive)
+    // Check if user already exists with email or username (case-insensitive) via parameterized Prisma query
     const existing = await prisma.users.findFirst({
       where: {
         OR: [
@@ -71,11 +73,12 @@ export const register = async (req, res, next) => {
       return sendError(res, 'This username is already taken. Please choose another.', 409);
     }
 
-    // Hash password with bcrypt
+    // Hash password with bcrypt (10-round adaptive salted hash; plaintext password is never persisted)
     const saltRounds = 10;
     const passwordHash = await bcrypt.hash(password, saltRounds);
 
     // Create user and initialize metrics with 100 FREE registration bonus points!
+    // Atomic Prisma nested write creates user + user_metrics; select projection excludes password_hash
     const newUser = await prisma.users.create({
       data: {
         username: cleanUsername,
@@ -103,6 +106,7 @@ export const register = async (req, res, next) => {
       },
     });
 
+    // Sign stateless 7-day identity JWT and deliver via both HTTP-Only cookie and JSON response
     const token = generateToken({ userId: newUser.id, username: newUser.username });
     setAuthCookie(res, token);
     logger.info(`New user registered: ${newUser.username} (id: ${newUser.id}) with 100 free points`);
@@ -133,7 +137,7 @@ export const login = async (req, res, next) => {
     const { identifier, password } = req.body;
     const cleanIdentifier = identifier.trim();
 
-    // Find user by either email or username (case-insensitive)
+    // Find user by either email or username (case-insensitive) and eager-load relational metrics via Prisma
     const user = await prisma.users.findFirst({
       where: {
         OR: [
@@ -150,7 +154,7 @@ export const login = async (req, res, next) => {
       return sendError(res, 'Invalid credentials. Please check your username/email and password.', 401);
     }
 
-    // Verify password with bcrypt
+    // Verify password with bcrypt (constant-time salted hash comparison)
     const passwordMatch = await bcrypt.compare(password, user.password_hash);
     if (!passwordMatch) {
       return sendError(res, 'Invalid credentials. Please check your username/email and password.', 401);
@@ -159,6 +163,7 @@ export const login = async (req, res, next) => {
     // Strip password_hash from response - NEVER leak password hashes!
     const { password_hash, user_metrics, ...safeUser } = user;
 
+    // Issue fresh stateless JWT identity token in both Set-Cookie and JSON payload
     const token = generateToken({ userId: user.id, username: user.username });
     setAuthCookie(res, token);
     logger.info(`User logged in: ${user.username} (id: ${user.id})`);
@@ -187,13 +192,16 @@ export const login = async (req, res, next) => {
   }
 };
 
+// Clear the HTTP-Only session cookie using matching security flags
 export const logout = async (req, res) => {
   res.clearCookie('token', getCookieOptions());
   return sendSuccess(res, null, 'Logged out successfully!');
 };
 
+// Return the currently authenticated player's profile using req.user set by authenticateToken
 export const getMe = async (req, res, next) => {
   try {
+    // Parameterized Prisma lookup with explicit select projection (excludes password_hash)
     const user = await prisma.users.findUnique({
       where: { id: req.user.id },
       select: {

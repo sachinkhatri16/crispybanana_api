@@ -41,10 +41,10 @@ dotenv.config({ path: path.resolve(__dirname, '../.env'), override: true });
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-// Security & CORS middleware
+// Security & CORS middleware: first stage of the Express non-blocking async request pipeline
 app.use(corsMiddleware);
 
-// Body & cookie parsers
+// Body & cookie parsers: deserialize JSON-over-HTTP payloads (capped at 1 MB) and Cookie headers
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser);
@@ -53,11 +53,12 @@ app.use(cookieParser);
 if (process.env.NODE_ENV !== 'test') {
   app.use((req, res, next) => {
     logger.debug(`${req.method} ${req.originalUrl}`);
+    // Yield control to the next middleware/route handler in the Express pipeline
     next();
   });
 }
 
-// Health check endpoint
+// Health check endpoint: non-blocking async handler querying PostgreSQL via Prisma over JSON/HTTP
 app.get('/api/health', async (req, res) => {
   try {
     await prisma.$queryRaw`SELECT 1`;
@@ -77,25 +78,27 @@ app.get('/api/health', async (req, res) => {
   }
 });
 
-// Mount application API routes
+// Mount application API routes (REST endpoints returning standardized JSON-over-HTTP envelopes)
 app.use('/api', routes);
 
-// 404 Not Found Middleware
+// 404 Not Found Middleware (catches unmatched routes after /api)
 app.use(notFoundHandler);
 
-// Centralized Error Handling Middleware
+// Centralized Error Handling Middleware (4-arg Express signature catching next(err) failures)
 app.use(errorHandler);
 
-// Graceful shutdown handling
+// Graceful shutdown handling: drain and close the Prisma PostgreSQL pool on OS termination signals
 const shutdown = async () => {
   logger.info('Shutting down server...');
   await prisma.$disconnect();
   process.exit(0);
 };
 
+// SIGINT (Ctrl+C) and SIGTERM (Docker/orchestrator stop) hooks prevent abrupt DB connection drops
 process.on('SIGINT', shutdown);
 process.on('SIGTERM', shutdown);
 
+// Bind the non-blocking HTTP server socket onto the Node.js/Libuv event loop
 const server = app.listen(PORT, () => {
   logger.info(`🍌 Banana Rush API server running on http://localhost:${PORT}`);
 });

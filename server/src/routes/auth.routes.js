@@ -27,9 +27,12 @@ import { authenticateToken } from '../middleware/auth.middleware.js';
 
 const router = Router();
 
+// Public JSON-over-HTTP auth endpoints (validate input payloads before issuing JWTs/cookies)
 router.post('/register', validateRegister, register);
 router.post('/login', validateLogin, login);
 router.post('/logout', logout);
+
+// Protected session verification endpoint: requires valid Bearer JWT or HTTP-Only 'token' cookie
 router.get('/me', authenticateToken, getMe);
 
 export default router;

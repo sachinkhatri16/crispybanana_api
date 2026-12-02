@@ -25,6 +25,7 @@ import { sendSuccess, sendError } from '../utils/response.utils.js';
 
 export const getUserProfile = async (req, res, next) => {
   try {
+    // Scope Prisma query to authenticated req.user.id (prevents IDOR) and omit password_hash
     const userId = req.user.id;
     const user = await prisma.users.findUnique({
       where: { id: userId },
@@ -35,6 +36,7 @@ export const getUserProfile = async (req, res, next) => {
         avatar: true,
         created_at: true,
         user_metrics: true,
+        // Relational subquery fetching the 5 most recent game rounds for profile summary
         game_rounds: {
           take: 5,
           orderBy: { created_at: 'desc' },
@@ -68,6 +70,7 @@ export const updateAvatar = async (req, res, next) => {
       return sendError(res, 'Valid avatar identifier is required', 400);
     }
 
+    // Parameterized Prisma update returning only safe JSON-over-HTTP user fields
     const updated = await prisma.users.update({
       where: { id: userId },
       data: { avatar: avatar.trim() },
@@ -88,6 +91,7 @@ export const updateAvatar = async (req, res, next) => {
 export const getUserHistory = async (req, res, next) => {
   try {
     const userId = req.user.id;
+    // Parameterized Prisma ORM query returning the user's latest 20 rounds descending
     const rounds = await prisma.game_rounds.findMany({
       where: { user_id: userId },
       orderBy: { created_at: 'desc' },

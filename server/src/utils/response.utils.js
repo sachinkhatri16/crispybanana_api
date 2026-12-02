@@ -18,6 +18,7 @@
  *    iterative assistance from Claude Code & Gemini CLI.
  * ============================================================================
  */
+// Standardized JSON-over-HTTP success envelope (serializes Content-Type: application/json)
 export const sendSuccess = (res, data = null, message = 'Success', statusCode = 200) => {
   return res.status(statusCode).json({
     success: true,
@@ -26,6 +27,7 @@ export const sendSuccess = (res, data = null, message = 'Success', statusCode = 
   });
 };
 
+// Standardized JSON-over-HTTP error envelope pairing HTTP status codes with validation/error details
 export const sendError = (res, message = 'An error occurred', statusCode = 500, errors = null) => {
   const payload = {
     success: false,
