@@ -34,7 +34,9 @@ const TOKEN_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 
 const getCookieOptions = () => ({
   httpOnly: true, // Prevents access via document.cookie (immunizes against XSS token theft)
-  secure: process.env.NODE_ENV === 'production',
+  secure:
+    process.env.COOKIE_SECURE === 'true' ||
+    (process.env.NODE_ENV === 'production' && process.env.COOKIE_SECURE !== 'false'),
   sameSite: 'strict', // Mitigates Cross-Site Request Forgery (CSRF)
 });
 
