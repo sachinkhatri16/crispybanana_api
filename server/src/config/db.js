@@ -15,9 +15,6 @@
  *    PostgreSQL Global Development Group, "Database Connection Management", https://www.postgresql.org/docs/current/runtime-config-connection.html
  * 3. Node.js ESM Path Resolution & dotenv:
  *    Node.js Foundation, "URL / Path APIs", https://nodejs.org/api/url.html
- * 4. Generative AI Acknowledgement:
- *    Pool configuration and academic referencing comments were refined with
- *    iterative assistance from Claude Code & Gemini CLI.
  * ============================================================================
  */
 import pkg from 'pg';

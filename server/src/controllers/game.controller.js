@@ -18,10 +18,6 @@
  *    Martin Fowler, "Backend for Frontend", https://martinfowler.com/articles/bff.html
  * 3. Node.js Event-Driven Architecture:
  *    Node.js Foundation, "Events Documentation", https://nodejs.org/api/events.html
- * 4. Generative AI Acknowledgement:
- *    Portions of regex response sanitization, circuit breaker fallback logic,
- *    and event-driven dispatching were developed with iterative assistance
- *    from generative AI tools.
  * ============================================================================
  */
 import prisma from '../config/prisma.js';

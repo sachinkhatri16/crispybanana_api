@@ -13,9 +13,6 @@
  *    OpenJS Foundation, "Writing Middleware for use in Express apps", https://expressjs.com/en/guide/writing-middleware.html
  * 2. HTTP Status Code Semantics (404 Not Found):
  *    IETF RFC 9110, "HTTP Semantics", https://www.rfc-editor.org/rfc/rfc9110
- * 3. Generative AI Acknowledgement:
- *    Documentation headers and error envelope formatting were refined with
- *    iterative assistance from Claude Code & Gemini CLI.
  * ============================================================================
  */
 import { sendError } from '../utils/response.utils.js';

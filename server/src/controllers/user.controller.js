@@ -15,9 +15,6 @@
  *    OpenJS Foundation, "Express Routing & Controllers", https://expressjs.com/en/guide/routing.html
  * 3. Access Control & Scoped User Queries:
  *    OWASP Foundation, "Insecure Direct Object Reference Prevention Cheat Sheet"
- * 4. Generative AI Acknowledgement:
- *    Documentation structure and Prisma query projections were refined with
- *    iterative assistance from Claude Code & Gemini CLI.
  * ============================================================================
  */
 import prisma from '../config/prisma.js';

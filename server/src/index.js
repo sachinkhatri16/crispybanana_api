@@ -17,8 +17,6 @@
  * 3. Credential Security Standards:
  *    OWASP Foundation, "Password Storage Cheat Sheet",
  *    https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html
- * 4. Generative AI Acknowledgement:
- *    Middleware ordering and cookie parser integration assisted by AI tools.
  * ============================================================================
  */
 import express from 'express';

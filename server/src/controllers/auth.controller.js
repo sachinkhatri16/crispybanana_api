@@ -19,9 +19,6 @@
  * 3. HTTP-Only Cookies & CSRF Defense:
  *    MDN Web Docs / RFC 6265bis, "Using HTTP cookies (HttpOnly, Secure, SameSite)",
  *    https://developer.mozilla.org/en-US/docs/Web/HTTP/Cookies
- * 4. Generative AI Acknowledgement:
- *    Portions of HTTP-Only cookie configuration and refactoring were developed
- *    with iterative assistance from AI coding assistants.
  * ============================================================================
  */
 import bcrypt from 'bcryptjs';

@@ -18,8 +18,6 @@
  *    Cheat Sheet", https://cheatsheetseries.owasp.org/
  * 3. JSON Web Token & HTTP-Only Cookies:
  *    IETF RFC 7519 (JWT) & MDN Web Docs HTTP Cookies
- * 4. Generative AI Acknowledgement:
- *    Async logout cookie-clearing flow and documentation header assisted by AI.
  * ============================================================================
  */
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';

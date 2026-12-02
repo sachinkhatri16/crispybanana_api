@@ -13,9 +13,6 @@
  *    OpenJS Foundation, "express.Router Documentation", https://expressjs.com/en/guide/routing.html
  * 2. Prisma ORM Sorting & Filtering:
  *    Prisma Data, "Filtering and Sorting", https://www.prisma.io/docs/orm/prisma-client/queries/filtering-and-sorting
- * 3. Generative AI Acknowledgement:
- *    Route definition and documentation headers were refined with iterative
- *    assistance from Claude Code & Gemini CLI.
  * ============================================================================
  */
 import { Router } from 'express';

@@ -19,9 +19,6 @@
  * 3. HTTP State Management & HTTP-Only Cookies:
  *    OWASP Foundation, "Session Management Cheat Sheet" & "Password Storage
  *    Cheat Sheet", https://cheatsheetseries.owasp.org/
- * 4. Generative AI Acknowledgement:
- *    Lightweight cookie parsing and dual-transport token extraction were
- *    developed with iterative assistance from AI coding assistants.
  * ============================================================================
  */
 import { verifyToken } from '../utils/jwt.utils.js';

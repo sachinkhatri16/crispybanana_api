@@ -13,9 +13,6 @@
  *    OpenJS Foundation, "Using Middleware (Router-Level)", https://expressjs.com/en/guide/using-middleware.html#middleware.router
  * 2. Authentication & Session Protection:
  *    OWASP Foundation, "Authentication Cheat Sheet", https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html
- * 3. Generative AI Acknowledgement:
- *    Route middleware guards and header documentation were refined with
- *    iterative assistance from Claude Code & Gemini CLI.
  * ============================================================================
  */
 import { Router } from 'express';

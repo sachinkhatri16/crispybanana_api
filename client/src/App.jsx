@@ -17,9 +17,6 @@
  *    Marc Conrad (2023), "The Banana API", https://marcconrad.com/uob/banana/doc.php
  * 3. Web APIs (Fetch API, Window Timers & High-Resolution Timeouts):
  *    MDN Web Docs, "Using the Fetch API" & "setInterval()", https://developer.mozilla.org/
- * 4. Generative AI Acknowledgement:
- *    Portions of React state orchestration, regex sanitization fallback, and
- *    documentation headers were refined with assistance from Claude Code & Gemini CLI.
  * ============================================================================
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';

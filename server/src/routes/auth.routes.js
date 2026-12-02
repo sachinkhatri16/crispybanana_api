@@ -16,8 +16,6 @@
  *    https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html
  * 3. JSON Web Token & HTTP-Only Cookies:
  *    IETF RFC 7519 (JWT) & MDN Web Docs HTTP Cookies
- * 4. Generative AI Acknowledgement:
- *    Logout route wiring and documentation header were assisted by AI tools.
  * ============================================================================
  */
 import { Router } from 'express';

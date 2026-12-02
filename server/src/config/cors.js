@@ -18,8 +18,6 @@
  * 3. Auth & Cookie Security Standards:
  *    OWASP Foundation, "Password Storage Cheat Sheet" & JWT RFC 7519 /
  *    HTTP-Only Cookies CSRF Mitigation
- * 4. Generative AI Acknowledgement:
- *    Academic header documentation and origin policy review assisted by AI.
  * ============================================================================
  */
 import cors from 'cors';

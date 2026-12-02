@@ -15,9 +15,6 @@
  *    Auth0, "jsonwebtoken (npm)", https://github.com/auth0/node-jsonwebtoken
  * 3. Token Security Best Practices:
  *    OWASP Foundation, "JSON Web Token for Java Cheat Sheet" / JWT Security Guidelines
- * 4. Generative AI Acknowledgement:
- *    Utility abstractions and documentation headers were developed with
- *    iterative assistance from Claude Code & Gemini CLI.
  * ============================================================================
  */
 import jwt from 'jsonwebtoken';

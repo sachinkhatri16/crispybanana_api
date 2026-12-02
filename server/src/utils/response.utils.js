@@ -13,9 +13,6 @@
  *    OpenJS Foundation, "Express 4.x/5.x API Reference (res.status, res.json)", https://expressjs.com/en/api.html#res.json
  * 2. REST API Envelope Specification:
  *    OmniTI, "JSend JSON Response Format", https://github.com/omniti-labs/jsend
- * 3. Generative AI Acknowledgement:
- *    Response wrapper structure and header documentation were refined with
- *    iterative assistance from Claude Code & Gemini CLI.
  * ============================================================================
  */
 // Standardized JSON-over-HTTP success envelope (serializes Content-Type: application/json)

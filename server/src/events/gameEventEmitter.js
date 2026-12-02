@@ -17,9 +17,6 @@
  *    Marc Conrad (2023), "The Banana API", https://marcconrad.com/uob/banana/doc.php
  * 3. Enterprise Integration Patterns (BFF Pattern):
  *    Martin Fowler, "Backend for Frontend", https://martinfowler.com/articles/bff.html
- * 4. Generative AI Acknowledgement:
- *    Event-driven decoupling patterns and milestone logging listeners were
- *    developed with iterative assistance from generative AI tools.
  * ============================================================================
  */
 import { EventEmitter } from 'events';

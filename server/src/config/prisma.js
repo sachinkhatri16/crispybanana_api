@@ -15,9 +15,6 @@
  *    PostgreSQL Global Development Group, "Connection Strings", https://www.postgresql.org/docs/current/libpq-connect.html
  * 3. Node.js ESM Path Resolution & dotenv:
  *    Node.js Foundation, "URL / Path APIs", https://nodejs.org/api/url.html
- * 4. Generative AI Acknowledgement:
- *    Connection URI credential encoding and academic header documentation were
- *    refined with iterative assistance from Claude Code & Gemini CLI.
  * ============================================================================
  */
 import { PrismaClient } from '@prisma/client';

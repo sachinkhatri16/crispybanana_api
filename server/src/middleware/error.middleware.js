@@ -13,9 +13,6 @@
  *    OpenJS Foundation, "Error Handling in Express", https://expressjs.com/en/guide/error-handling.html
  * 2. Secure Error Responses:
  *    OWASP Foundation, "Error Handling Cheat Sheet", https://cheatsheetseries.owasp.org/cheatsheets/Error_Handling_Cheat_Sheet.html
- * 3. Generative AI Acknowledgement:
- *    Middleware structure and academic header formatting were developed with
- *    iterative assistance from Claude Code & Gemini CLI.
  * ============================================================================
  */
 import { sendError } from '../utils/response.utils.js';

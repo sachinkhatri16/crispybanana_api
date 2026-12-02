@@ -13,9 +13,6 @@
  *    OpenJS Foundation, "express.Router Documentation", https://expressjs.com/en/guide/routing.html#express-router
  * 2. Enterprise Integration Patterns (BFF Gateway):
  *    Martin Fowler, "Backend for Frontend", https://martinfowler.com/articles/bff.html
- * 3. Generative AI Acknowledgement:
- *    Route organization and header comments were refined with iterative
- *    assistance from Claude Code & Gemini CLI.
  * ============================================================================
  */
 import { Router } from 'express';

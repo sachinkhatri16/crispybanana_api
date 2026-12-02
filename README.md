@@ -159,4 +159,3 @@ docker compose down -v   # Stop and wipe persistent postgres_data volume
    - Express.js 4.x — https://expressjs.com/
    - Prisma ORM — https://www.prisma.io/
 7. **Containerization & Orchestration**: Docker Inc., *Docker Engine & Docker Compose Documentation* — https://docs.docker.com/compose/
-8. **Generative AI Assistance Acknowledgement**: Portions of architectural refactoring, regex upstream sanitization, circuit breaker fallback logic, HTTP-Only cookie transport, and CIS046-3 source documentation headers were developed with iterative assistance from AI coding assistants (Claude Code and Gemini CLI), reviewed and verified by the author.

@@ -13,9 +13,6 @@
  *    OpenJS Foundation, "Express Routing Guide", https://expressjs.com/en/guide/routing.html
  * 2. Layered Software Architecture (Separation of Concerns):
  *    Martin Fowler, "Patterns of Enterprise Application Architecture"
- * 3. Generative AI Acknowledgement:
- *    Modular router layout and header documentation were refined with
- *    iterative assistance from Claude Code & Gemini CLI.
  * ============================================================================
  */
 import { Router } from 'express';

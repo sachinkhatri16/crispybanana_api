@@ -13,9 +13,6 @@
  *    OpenJS Foundation, "Using Middleware", https://expressjs.com/en/guide/using-middleware.html
  * 2. Input Validation Standards:
  *    OWASP Foundation, "Input Validation Cheat Sheet", https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html
- * 3. Generative AI Acknowledgement:
- *    Validation regex patterns and header documentation were refined with
- *    iterative assistance from Claude Code & Gemini CLI.
  * ============================================================================
  */
 import { sendError } from '../utils/response.utils.js';
