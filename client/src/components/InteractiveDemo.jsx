@@ -1,6 +1,11 @@
 import { useState, useEffect } from 'react';
 
+/**
+ * 4-stage interactive onboarding walkthrough demonstrating visual equations,
+ * step-wise 60s timer tiers, progressive hints, and a practice keypad.
+ */
 export default function InteractiveDemo({ onStartPlaying }) {
+  // Interactive demo step & simulation state triggers
   const [activeStep, setActiveStep] = useState(1);
   const [demoTimer, setDemoTimer] = useState(60);
   const [timerRunning, setTimerRunning] = useState(false);
@@ -8,7 +13,8 @@ export default function InteractiveDemo({ onStartPlaying }) {
   const [demoFeedback, setDemoFeedback] = useState(null);
   const [hintStage, setHintStage] = useState(0);
 
-  // Simulated 60s timer for Step 2
+  // Simulated 60s timer for Step 2: ticks once per second via `setInterval` while
+  // running and cleans up the interval on pause, state change, or component unmount
   useEffect(() => {
     let interval = null;
     if (timerRunning && demoTimer > 0) {
@@ -21,6 +27,7 @@ export default function InteractiveDemo({ onStartPlaying }) {
     return () => clearInterval(interval);
   }, [timerRunning, demoTimer]);
 
+  // Derive active speed tier (Blitz / Steady / Clutch) from current simulated seconds
   const getTimerStep = (seconds) => {
     if (seconds >= 40) return { step: 1, name: 'Lightning Blitz (Tier 1)', points: 15, bonus: '+15 pts', mult: 'Fast', color: '#10b981' };
     if (seconds >= 20) return { step: 2, name: 'Steady Pace (Tier 2)', points: 10, bonus: '+10 pts', mult: 'Steady', color: '#f59e0b' };
@@ -29,6 +36,7 @@ export default function InteractiveDemo({ onStartPlaying }) {
 
   const currentTier = getTimerStep(demoTimer);
 
+  // SyntheticEvent `onClick` handler for Step 4 practice keypad buttons (0-9)
   const handleTestAnswer = (digit) => {
     setSelectedDigit(digit);
     if (digit === 2) {
@@ -47,6 +55,7 @@ export default function InteractiveDemo({ onStartPlaying }) {
     }
   };
 
+  // SyntheticEvent `onClick` handler advancing the Step 3 hint reveal up to stage 3
   const handleNextHint = () => {
     setHintStage((prev) => Math.min(prev + 1, 3));
   };
@@ -59,7 +68,7 @@ export default function InteractiveDemo({ onStartPlaying }) {
         <p className="subtitle">Master the 60-second missing digit puzzle in 4 easy step-by-step stages.</p>
       </div>
 
-      {/* Step navigation tabs */}
+      {/* Step navigation tabs: SyntheticEvent `onClick` updates `activeStep` (1-4) */}
       <div className="demo-tabs">
         <button
           className={`demo-tab ${activeStep === 1 ? 'active' : ''}`}

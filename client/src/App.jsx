@@ -45,6 +45,8 @@ function App() {
   const [error, setError] = useState('');
   const [answer, setAnswer] = useState('');
   const [timeLeft, setTimeLeft] = useState(ROUND_SECONDS);
+  // Lazy useState initializer records the wall-clock start timestamp (`Date.now()`)
+  // so elapsed round duration can be computed accurately without setInterval drift
   const [roundStartTime, setRoundStartTime] = useState(() => Date.now());
   const [score, setScore] = useState(0);
   const [streak, setStreak] = useState(0);
@@ -63,12 +65,14 @@ function App() {
   const [leaderboardLoading, setLeaderboardLoading] = useState(false);
 
   const [showGuide, setShowGuide] = useState(false);
+  // `useRef` handles: DOM reference for auto-focusing the answer field, plus a
+  // synchronous submission mutex (`isSubmittingRef`) to block double-submits/races
   const inputRef = useRef(null);
   const isSubmittingRef = useRef(false);
 
   const playerName = user ? user.username : 'Guest Player';
 
-  // Sync user metrics from PostgreSQL whenever user object updates
+  // Lifecycle trigger: sync local HUD metrics whenever `user` updates in AuthContext
   useEffect(() => {
     if (user?.metrics) {
       setScore(user.metrics.total_score || 0);
@@ -77,7 +81,8 @@ function App() {
     }
   }, [user]);
 
-  // Fetch PostgreSQL leaderboard strictly from DB
+  // Memoized leaderboard fetcher (`useCallback` keeps a stable reference for mount
+  // effects and post-round/post-hint refreshes)
   const fetchLeaderboard = useCallback(async () => {
     setLeaderboardLoading(true);
     try {
@@ -94,10 +99,13 @@ function App() {
     }
   }, []);
 
+  // Fetch initial PostgreSQL leaderboard rankings on component mount
   useEffect(() => {
     fetchLeaderboard();
   }, [fetchLeaderboard]);
 
+  // Memoized puzzle loader: resets round state, anchors `roundStartTime` to `Date.now()`,
+  // and fetches a fresh Banana puzzle + signed `puzzleToken` from the backend BFF
   const loadPuzzle = useCallback(async () => {
     // Only load if user is logged in
     if (!isAuthenticated) return;
@@ -132,13 +140,15 @@ function App() {
     }
   }, [isAuthenticated]);
 
+  // Trigger initial puzzle fetch as soon as user session is authenticated
   useEffect(() => {
     if (isAuthenticated) {
       loadPuzzle();
     }
   }, [isAuthenticated, loadPuzzle]);
 
-  // Step-wise tier computation: Blitz (15 pts), Steady (10 pts), Clutch (5 pts)
+  // Memoized speed-tier calculation: recomputes only when `timeLeft` changes
+  // Blitz (15 pts), Steady (10 pts), Clutch (5 pts)
   const timerTier = useMemo(() => getTimerTier(timeLeft), [timeLeft]);
   const progress = (timeLeft / ROUND_SECONDS) * 100;
 
@@ -155,6 +165,7 @@ function App() {
 
     try {
       if (isAuthenticated) {
+        // Measure true elapsed wall-clock ms via `Date.now()` to avoid interval drift
         const timeTakenMs = Date.now() - roundStartTime;
         const res = await gameService.recordRound({
           puzzleToken: puzzle.puzzleToken,
@@ -193,7 +204,8 @@ function App() {
     }
   }, [fetchLeaderboard, isAuthenticated, message, puzzle, roundStartTime, updateLocalMetrics]);
 
-  // 60-Second countdown timer
+  // 60-Second countdown timer: runs a 1s `setInterval` only while actively playing,
+  // invokes `handleTimeout()` at 0s, and clears the interval on pause/unmount
   useEffect(() => {
     if (activePage !== 'play' || !isAuthenticated || loading || message || !puzzle || isSubmitting) {
       return undefined;
@@ -206,6 +218,7 @@ function App() {
     return () => clearInterval(timer);
   }, [activePage, isAuthenticated, loading, message, puzzle, timeLeft, isSubmitting, handleTimeout]);
 
+  // Memoized answer submission handler shared by form `onSubmit`, keypad button, and Enter shortcut
   const submitAnswer = useCallback(
     async (digitToSubmit) => {
       const finalAnswer = digitToSubmit !== undefined ? String(digitToSubmit) : answer;
@@ -213,6 +226,7 @@ function App() {
 
       isSubmittingRef.current = true;
       setIsSubmitting(true);
+      // Drift-compensated elapsed time computed against `roundStartTime` (`Date.now()`)
       const timeTakenMs = Date.now() - roundStartTime;
 
       try {
@@ -277,7 +291,8 @@ function App() {
     [answer, fetchLeaderboard, message, puzzle, roundStartTime, updateLocalMetrics]
   );
 
-  // Keyboard shortcut listener: Enter to continue or submit
+  // Global keyboard event listener (`keydown`): Enter advances/submits, 0-9 sets answer;
+  // cleaned up on unmount or when dependencies/active view change
   useEffect(() => {
     if (activePage !== 'play' || !isAuthenticated) return;
     const handleKeyDown = (e) => {
@@ -744,7 +759,7 @@ function PlayPage({
             </small>
           </div>
 
-          {/* Answer Display */}
+          {/* Answer Display: controlled input with SyntheticEvent `onSubmit` & digit sanitization */}
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -768,7 +783,7 @@ function PlayPage({
             </div>
           </form>
 
-          {/* INTERACTIVE ON-SCREEN NUMBER PAD (0-9) */}
+          {/* Interactive on-screen number pad (0-9): SyntheticEvent `onClick` sets selected digit */}
           <div className="interactive-keypad">
             {[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((digit) => (
               <button
@@ -1085,6 +1100,8 @@ function GuideStep({ number, title, text, icon }) {
 }
 
 function GuideModal({ onClose }) {
+  // Backdrop `onClick` dismisses modal; inner card uses `stopPropagation()` so
+  // React SyntheticEvent bubbling from card clicks does not close the dialog
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div className="guide-modal" onClick={(event) => event.stopPropagation()}>

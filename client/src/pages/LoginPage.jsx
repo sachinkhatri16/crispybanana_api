@@ -1,14 +1,20 @@
 import { useState } from 'react';
 import useAuth from '../hooks/useAuth.js';
 
+/**
+ * Login view using React controlled inputs and SyntheticEvent form handling.
+ */
 export default function LoginPage({ onNavigate, onSuccess }) {
   const { login } = useAuth();
+  // Controlled input & UI feedback state
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
+  // SyntheticEvent `onSubmit` handler: prevents native full-page reload,
+  // validates non-empty credentials, and triggers AuthContext `login()`
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!identifier.trim() || !password) {
@@ -45,6 +51,7 @@ export default function LoginPage({ onNavigate, onSuccess }) {
           </div>
         )}
 
+        {/* Controlled form: `onChange` syncs React state; `onClick` toggles password masking */}
         <form onSubmit={handleSubmit} className="auth-form">
           <div className="form-group">
             <label htmlFor="identifier">Username or Email</label>

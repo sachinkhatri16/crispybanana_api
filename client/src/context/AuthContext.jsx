@@ -28,6 +28,8 @@ import { authService } from '../api/services.js';
 export const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
+  // Client-side persistence rehydration: lazy useState initializer reads
+  // `banana_user` once on mount (guarded against malformed JSON)
   const [user, setUser] = useState(() => {
     try {
       const saved = localStorage.getItem('banana_user');
@@ -36,9 +38,13 @@ export function AuthProvider({ children }) {
       return null;
     }
   });
+  // Hydrate persisted JWT string from localStorage (`banana_token`) on mount
   const [token, setToken] = useState(() => localStorage.getItem('banana_token') || null);
+  // Session verification flag: stays `true` until mount-time `/auth/me` check completes
   const [loading, setLoading] = useState(true);
 
+  // Memoized logout handler: asks server to clear HTTP-Only cookie, then wipes
+  // React state and localStorage persistence in `finally` regardless of network outcome
   const logout = useCallback(async () => {
     try {
       await authService.logout();
@@ -52,7 +58,7 @@ export function AuthProvider({ children }) {
     }
   }, []);
 
-  // Validate session on mount
+  // Validate session on mount and whenever `token` changes by verifying against `/auth/me`
   useEffect(() => {
     async function checkAuth() {
       if (!token) {
@@ -63,6 +69,7 @@ export function AuthProvider({ children }) {
         const response = await authService.getMe();
         if (response.success && response.data?.user) {
           setUser(response.data.user);
+          // Refresh cached user snapshot in localStorage with authoritative server data
           localStorage.setItem('banana_user', JSON.stringify(response.data.user));
         } else {
           logout();
@@ -77,6 +84,7 @@ export function AuthProvider({ children }) {
     checkAuth();
   }, [token, logout]);
 
+  // Authenticate via REST `/auth/login` and persist user + JWT to state and localStorage
   const login = useCallback(async (identifier, password) => {
     const res = await authService.login(identifier, password);
     if (res.success && res.data) {
@@ -90,6 +98,7 @@ export function AuthProvider({ children }) {
     throw new Error(res.message || 'Login failed');
   }, []);
 
+  // Register account via REST `/auth/register` and persist returned session to localStorage
   const register = useCallback(async (username, email, password, avatar) => {
     const res = await authService.register(username, email, password, avatar);
     if (res.success && res.data) {
@@ -103,6 +112,7 @@ export function AuthProvider({ children }) {
     throw new Error(res.message || 'Registration failed');
   }, []);
 
+  // Functional state update synchronizing latest game metrics into `banana_user` persistence
   const updateLocalMetrics = useCallback((metrics) => {
     setUser((prev) => {
       if (!prev) return null;
@@ -115,6 +125,7 @@ export function AuthProvider({ children }) {
   const value = {
     user,
     token,
+    // Derived auth flag requiring both hydrated user profile and token
     isAuthenticated: Boolean(user && token),
     loading,
     login,

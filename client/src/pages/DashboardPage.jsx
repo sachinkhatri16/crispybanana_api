@@ -4,6 +4,10 @@ import { userService } from '../api/services.js';
 import { AVATAR_OPTIONS } from '../utils/constants.js';
 import { getAvatarIcon } from '../utils/helpers.js';
 
+/**
+ * Authenticated player dashboard displaying PostgreSQL career stats,
+ * recent round history, and live avatar customization.
+ */
 export default function DashboardPage({ onNavigate }) {
   const { user, updateLocalMetrics } = useAuth();
   const [profileData, setProfileData] = useState(null);
@@ -11,6 +15,8 @@ export default function DashboardPage({ onNavigate }) {
   const [selectedAvatar, setSelectedAvatar] = useState(user?.avatar || 'adventurer');
   const [message, setMessage] = useState('');
 
+  // Lifecycle trigger on mount (`[]`): loads full profile metrics & recent
+  // `game_rounds` via REST `GET /users/profile`
   useEffect(() => {
     async function loadData() {
       try {
@@ -26,6 +32,8 @@ export default function DashboardPage({ onNavigate }) {
     loadData();
   }, []);
 
+  // SyntheticEvent `onClick` handler: updates selected avatar state immediately
+  // and persists the change via REST `PATCH /users/avatar`
   const handleUpdateAvatar = async (newAvatar) => {
     setSelectedAvatar(newAvatar);
     setSavingAvatar(true);
@@ -45,6 +53,7 @@ export default function DashboardPage({ onNavigate }) {
     }
   };
 
+  // Prefer fresh server `user_metrics`, falling back to cached AuthContext metrics
   const metrics = profileData?.user_metrics || user?.metrics || {
     total_games: 0,
     total_wins: 0,
