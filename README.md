@@ -74,6 +74,8 @@ banana.api/
 │       ├── middleware/            # auth.middleware.js (Bearer + Cookie), validate.middleware.js, error handlers
 │       ├── routes/                # /api/auth, /api/game, /api/users, /api/leaderboard
 │       └── utils/                 # jwt.utils.js (auth & puzzleToken), logger.js, response.utils.js
+├── .env.docker.example            # Optional Docker Compose environment overrides
+├── docker-compose.yml             # PostgreSQL + Express/Prisma + Nginx React stack
 ├── GRADE_IMPROVEMENT_GUIDE_70_PLUS.md
 └── README.md
 ```
@@ -120,6 +122,31 @@ cd client && npm run lint && npm run build
 
 ---
 
+## 🐳 Running with Docker Compose
+
+Run the full PERN stack (PostgreSQL 16, Express/Prisma BFF API, and Nginx-served React frontend) on a shared `banana_net` bridge network:
+
+```bash
+# Optional: customize database credentials, JWT_SECRET, CLIENT_URL, or COOKIE_SECURE
+cp .env.docker.example .env
+
+# Build and start all services
+docker compose up --build
+```
+
+- **Frontend (`banana-client`)**: `http://localhost:3000` (Nginx on port `80` mapped to `3000`, reverse-proxying `/api/` to `http://server:5000/api/` so HTTP-Only cookies stay same-origin).
+- **Backend (`banana-server`)**: `http://localhost:5000` (health check at `GET /api/health`; automatically syncs the Prisma schema on startup via `npx prisma db push --skip-generate` once PostgreSQL is healthy).
+- **PostgreSQL (`banana-postgres`)**: `localhost:5432` with persistent volume `postgres_data`.
+
+To stop containers (or also remove database volumes):
+
+```bash
+docker compose down      # Stop and remove containers/network
+docker compose down -v   # Stop and wipe persistent postgres_data volume
+```
+
+---
+
 ## 📚 Academic & Software References
 
 1. **Banana API Specification**: Marc Conrad (2023), *The Banana API*, University of Bedfordshire — https://marcconrad.com/uob/banana/doc.php
@@ -131,4 +158,5 @@ cd client && npm run lint && npm run build
    - React 18 (`SyntheticEvent` delegation) — https://react.dev/
    - Express.js 4.x — https://expressjs.com/
    - Prisma ORM — https://www.prisma.io/
-7. **Generative AI Assistance Acknowledgement**: Portions of architectural refactoring, regex upstream sanitization, circuit breaker fallback logic, HTTP-Only cookie transport, and CIS046-3 source documentation headers were developed with iterative assistance from AI coding assistants (Claude Code and Gemini CLI), reviewed and verified by the author.
+7. **Containerization & Orchestration**: Docker Inc., *Docker Engine & Docker Compose Documentation* — https://docs.docker.com/compose/
+8. **Generative AI Assistance Acknowledgement**: Portions of architectural refactoring, regex upstream sanitization, circuit breaker fallback logic, HTTP-Only cookie transport, and CIS046-3 source documentation headers were developed with iterative assistance from AI coding assistants (Claude Code and Gemini CLI), reviewed and verified by the author.
