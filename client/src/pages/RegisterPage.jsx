@@ -2,8 +2,13 @@ import { useState } from 'react';
 import useAuth from '../hooks/useAuth.js';
 import { AVATAR_OPTIONS } from '../utils/constants.js';
 
+/**
+ * Account registration page with client-side validation, controlled form fields,
+ * and interactive avatar selection via React SyntheticEvents.
+ */
 export default function RegisterPage({ onNavigate, onSuccess }) {
   const { register } = useAuth();
+  // Controlled registration form state
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -12,6 +17,8 @@ export default function RegisterPage({ onNavigate, onSuccess }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
+  // SyntheticEvent `onSubmit` handler: cancels default form submission, runs
+  // client-side format/match checks, and delegates account creation to AuthContext
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
@@ -87,6 +94,7 @@ export default function RegisterPage({ onNavigate, onSuccess }) {
           </div>
         )}
 
+        {/* Controlled form with avatar button-group `onClick` selection */}
         <form onSubmit={handleSubmit} className="auth-form">
           <div className="form-group">
             <label>Choose your Avatar</label>
