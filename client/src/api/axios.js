@@ -1,9 +1,10 @@
 import axios from 'axios';
 
 const baseURL =
-  typeof window !== 'undefined' && window.location.port === '5173'
+  import.meta.env.VITE_API_URL ||
+  (typeof window !== 'undefined' && window.location.port === '5173'
     ? '/api'
-    : 'http://localhost:5000/api';
+    : 'http://localhost:5000/api');
 
 const api = axios.create({
   baseURL,
